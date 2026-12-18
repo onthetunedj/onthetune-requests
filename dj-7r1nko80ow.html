@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Requests · ON THE TUNE booth</title>
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--panel:#111;--line:#2a2a2a;--ink:#fff;--mute:#9a9a9a;--new:#fff;--maybe:#ffd23f;--played:#3ddc84;--skip:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#000e;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 14px}
+.top{display:flex;align-items:center;gap:10px;max-width:900px;margin:0 auto}
+.top img{width:40px;height:40px}
+.top h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;margin:0;flex:1;line-height:1}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-left:6px;vertical-align:middle}
+.dot.on{background:var(--played)}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.btn.pri{background:#fff;color:#000;border-color:#fff}
+.btn:focus-visible,.tab:focus-visible,.st button:focus-visible{outline:3px solid #888;outline-offset:2px}
+.tabs{display:flex;gap:6px;max-width:900px;margin:10px auto 0;overflow-x:auto}
+.tab{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.tab[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.tab b{font-weight:700;margin-left:4px}
+main{max-width:900px;margin:0 auto;padding:14px}
+.empty{color:var(--mute);text-align:center;padding:48px 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--new);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.maybe{border-left-color:var(--maybe)}.card.played{border-left-color:var(--played);opacity:.7}.card.skip{border-left-color:var(--skip);opacity:.55}
+.row{display:flex;gap:10px;align-items:flex-start}
+.song{font-weight:700;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.artist{color:var(--mute);overflow-wrap:anywhere}
+.count{flex:none;margin-left:auto;background:#fff;color:#000;font-weight:700;border-radius:999px;padding:2px 10px;font-size:14px}
+.meta{color:var(--mute);font-size:13px;margin-top:6px}
+.notes{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.notes li{padding:6px 10px;background:#000;border-radius:8px;margin-top:4px;overflow-wrap:anywhere}
+.notes li span{color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.links a{min-height:38px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.st button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#000;color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.st button[aria-pressed=true][data-s=maybe]{background:var(--maybe);color:#000;border-color:var(--maybe)}
+.st button[aria-pressed=true][data-s=played]{background:var(--played);color:#000;border-color:var(--played)}
+.st button[aria-pressed=true][data-s=skip]{background:var(--skip);color:#000;border-color:var(--skip)}
+.isnew{display:inline-block;font-size:11px;font-weight:700;background:var(--maybe);color:#000;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+#qr{position:fixed;inset:0;z-index:20;background:#fff;color:#000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+#qr.show{display:flex}
+#qr .code{width:min(82vw,62vh);aspect-ratio:1}
+#qr .code svg{width:100%;height:100%;display:block}
+#qr h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(34px,9vw,60px);margin:0 0 14px;line-height:1}
+#qr p{margin:14px 0 0;font-size:18px}
+#qr small{display:block;margin-top:6px;color:#555;font-size:14px;overflow-wrap:anywhere}
+#qr .btn{margin-top:18px;background:#000;color:#fff}
+.foot{color:var(--mute);font-size:13px;text-align:center;padding:10px 0 30px}
+.foot a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img src="logo.png" alt="">
+    <h1>Requests <span class="dot" id="dot" title="Live connection"></span></h1>
+    <button class="btn pri" id="showqr" type="button">Show QR</button>
+  </div>
+  <div class="tabs" id="tabs" role="group" aria-label="Filter">
+    <button class="tab" data-f="queue" aria-pressed="true">Queue<b id="c-queue">0</b></button>
+    <button class="tab" data-f="maybe" aria-pressed="false">Maybe<b id="c-maybe">0</b></button>
+    <button class="tab" data-f="played" aria-pressed="false">Played<b id="c-played">0</b></button>
+    <button class="tab" data-f="skip" aria-pressed="false">Skipped<b id="c-skip">0</b></button>
+    <button class="tab" data-f="all" aria-pressed="false">All<b id="c-all">0</b></button>
+  </div>
+</header>
+<main>
+  <div id="list"><p class="empty">Connecting…</p></div>
+  <p class="foot">Requests stay on this device. Tap “Keep screen on” so your phone doesn't sleep mid-set.<br><button class="btn" id="wake" type="button" style="margin-top:10px">Keep screen on</button> <button class="btn" id="clear" type="button" style="margin-top:10px">Clear night</button></p>
+</main>
+
+<div id="qr" role="dialog" aria-modal="true" aria-label="Request QR code">
+  <h2>SCAN TO REQUEST</h2>
+  <div class="code" id="code"></div>
+  <p>Point your camera here. No app needed.</p>
+  <small id="qrurl"></small>
+  <button class="btn" id="hideqr" type="button">Close</button>
+</div>
+
+<script src="qrcode.js"></script>
+<script src="mqtt.min.js"></script>
+<script src="relay.js"></script>
+<script>
+{
+const KEY = 'otr_dj_v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let store = { msgs: {}, status: {}, seen: 0, cleared: {} };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.msgs) store = Object.assign(store, s); } catch (_) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)) } catch (_) {} };
+let filter = 'queue';
+const lastView = store.seen;
+
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const keyOf = m => norm(m.song) + '|' + norm(m.artist);
+
+function add(d) {
+  if (!d || !d.id || store.msgs[d.id] || (store.cleared && store.cleared[d.id])) return false;
+  if (!String(d.song || '').trim()) return false;
+  store.msgs[d.id] = {
+    song: String(d.song).slice(0, 120), artist: String(d.artist || '').slice(0, 120),
+    who: String(d.who || '').slice(0, 40), note: String(d.note || '').slice(0, 300),
+    t: Math.min(+d.t || Date.now(), Date.now())
+  };
+  return true;
+}
+
+function groups() {
+  const g = {};
+  for (const [id, m] of Object.entries(store.msgs)) {
+    const k = keyOf(m);
+    (g[k] ||= { k, items: [] }).items.push(m);
+  }
+  return Object.values(g).map(x => {
+    x.items.sort((a, b) => a.t - b.t);
+    x.first = x.items[0].t; x.last = x.items[x.items.length - 1].t;
+    // use the best spelled version: the longest artist, first song
+    x.song = x.items[0].song;
+    x.artist = x.items.map(i => i.artist).sort((a, b) => b.length - a.length)[0] || '';
+    x.status = store.status[x.k] || 'new';
+    // if a played/skipped song is requested again later, bring it back
+    if (x.status !== 'new' && store.status[x.k + '#t'] && x.last > store.status[x.k + '#t']) x.status = 'new';
+    return x;
+  });
+}
+
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm ago'; };
+const q = s => encodeURIComponent(s);
+
+function render() {
+  const all = groups();
+  const counts = { queue: 0, maybe: 0, played: 0, skip: 0, all: all.length };
+  for (const x of all) { if (x.status === 'new' || x.status === 'maybe') counts.queue++; if (counts[x.status] !== undefined && x.status !== 'new') counts[x.status]++; }
+  for (const k in counts) $('c-' + k).textContent = counts[k];
+  let list = all.filter(x => filter === 'all' ? true : filter === 'queue' ? (x.status === 'new' || x.status === 'maybe') : x.status === filter);
+  list.sort((a, b) => filter === 'queue' ? (b.items.length - a.items.length) || (b.last - a.last) : b.last - a.last);
+  if (!list.length) {
+    $('list').innerHTML = '<p class="empty">' + (filter === 'queue' ? 'No requests yet. Hit “Show QR” and point people at it.' : 'Nothing here.') + '</p>';
+    return;
+  }
+  $('list').innerHTML = list.map(x => {
+    const term = (x.song + ' ' + x.artist).trim();
+    const fresh = x.last > lastView;
+    const notes = x.items.filter(i => i.who || i.note).map(i =>
+      '<li>' + (i.who ? '<b>' + esc(i.who) + '</b>' : '') + (i.who && i.note ? ': ' : '') + esc(i.note) + ' <span>· ' + ago(i.t) + '</span></li>').join('');
+    return '<article class="card ' + x.status + '" data-k="' + esc(x.k) + '">' +
+      '<div class="row"><div><div class="song">' + esc(x.song) + (fresh ? '<span class="isnew">NEW</span>' : '') + '</div>' +
+      (x.artist ? '<div class="artist">' + esc(x.artist) + '</div>' : '<div class="artist">Artist not given</div>') + '</div>' +
+      (x.items.length > 1 ? '<span class="count">×' + x.items.length + '</span>' : '') + '</div>' +
+      '<div class="meta">' + (x.items.length > 1 ? 'First ' + ago(x.first) + ', latest ' + ago(x.last) : ago(x.last)) + '</div>' +
+      (notes ? '<ul class="notes">' + notes + '</ul>' : '') +
+      '<div class="links">' +
+        '<a href="https://www.google.com/search?q=' + q(term + ' song') + '" target="_blank" rel="noopener">Google</a>' +
+        '<a href="https://www.youtube.com/results?search_query=' + q(term) + '" target="_blank" rel="noopener">YouTube</a>' +
+        '<a href="https://open.spotify.com/search/' + q(term) + '" target="_blank" rel="noopener">Spotify</a>' +
+        '<a href="https://music.apple.com/search?term=' + q(term) + '" target="_blank" rel="noopener">Apple Music</a>' +
+      '</div>' +
+      '<div class="st">' + ['maybe', 'played', 'skip'].map(s =>
+        '<button type="button" data-s="' + s + '" aria-pressed="' + (x.status === s) + '">' + ({ maybe: 'Maybe', played: 'Played', skip: 'Skip' })[s] + '</button>').join('') + '</div>' +
+      '</article>';
+  }).join('');
+}
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.st button'); if (!b) return;
+  const k = b.closest('.card').dataset.k, s = b.dataset.s;
+  const cur = groups().find(x => x.k === k);
+  if (cur && cur.status === s) { delete store.status[k]; delete store.status[k + '#t']; }
+  else { store.status[k] = s; store.status[k + '#t'] = Date.now(); }
+  save(); render();
+});
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  filter = b.dataset.f;
+  for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-pressed', t === b);
+  render();
+});
+
+// ---- live feed ----
+function ping() {
+  try { navigator.vibrate && navigator.vibrate(120) } catch (_) {}
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .3);
+    o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .3);
+  } catch (_) {}
+}
+let booted = false, rt = 0;
+setTimeout(() => { booted = true; }, 4000); // no ping for the backlog that arrives on connect
+const feed = OTR.listen(m => {
+  if (add(m)) { save(); clearTimeout(rt); rt = setTimeout(render, 150); if (booted) ping(); }
+}, n => { $('dot').classList.toggle('on', n > 0); $('dot').title = n + ' of 2 relays connected'; if (!booted || n) render(); });
+setInterval(render, 60000);
+addEventListener('pagehide', () => { store.seen = Date.now(); save(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') feed.reconnect(); else { store.seen = Date.now(); save(); } });
+
+// ---- QR ----
+const patronURL = new URL('./', location.href).href;
+$('qrurl').textContent = patronURL.replace(/^https?:\/\//, '');
+function drawQR() {
+  if (!window.qrcode) { $('code').textContent = patronURL; return; }
+  const qr = qrcode(0, 'M'); qr.addData(patronURL); qr.make();
+  $('code').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+}
+$('showqr').addEventListener('click', async () => {
+  drawQR(); $('qr').classList.add('show');
+  try { await document.documentElement.requestFullscreen?.() } catch (_) {}
+  try { await navigator.wakeLock?.request('screen') } catch (_) {}
+});
+$('hideqr').addEventListener('click', () => { $('qr').classList.remove('show'); try { document.fullscreenElement && document.exitFullscreen() } catch (_) {} });
+
+// ---- wake lock & clear ----
+let lock = null;
+$('wake').addEventListener('click', async () => {
+  try {
+    if (lock) { await lock.release(); lock = null; $('wake').textContent = 'Keep screen on'; return; }
+    lock = await navigator.wakeLock.request('screen'); $('wake').textContent = 'Screen staying on ✓';
+    lock.addEventListener('release', () => { lock = null; $('wake').textContent = 'Keep screen on'; });
+  } catch (_) { $('wake').textContent = 'Not supported here'; }
+});
+let armed = false;
+$('clear').addEventListener('click', () => {
+  if (!armed) { armed = true; $('clear').textContent = 'Tap again to clear'; setTimeout(() => { armed = false; $('clear').textContent = 'Clear night'; }, 3000); return; }
+  const ids = Object.keys(store.msgs);
+  feed.clear(ids);
+  const cleared = Object.assign({}, store.cleared); ids.forEach(i => cleared[i] = 1);
+  store = { msgs: {}, status: {}, seen: Date.now(), cleared }; save(); render();
+  armed = false; $('clear').textContent = 'Clear night';
+});
+render();
+}
+</script>
+</body>
+</html>

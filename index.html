@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Request a song · ON THE TUNE</title>
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--panel:#111;--line:#2b2b2b;--ink:#fff;--mute:#a8a8a8;--acc:#fff;--acc2:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:28px 18px 40px}
+.logo{display:block;width:min(190px,48vw);height:auto;margin:4px auto 10px}
+h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(34px,10vw,46px);line-height:1.05;margin:0;text-align:center}
+.sub{color:var(--mute);margin:4px 0 22px;text-align:center}
+form{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+label:first-child{margin-top:0}
+label small{font-weight:400;color:var(--mute)}
+input,textarea{width:100%;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:12px;padding:13px 14px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px #ffffff33}
+textarea{min-height:76px;resize:vertical}
+button{width:100%;margin-top:18px;min-height:54px;border:0;border-radius:14px;background:var(--acc);color:#000;font:700 18px Inter,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.55}
+button:focus-visible{outline:3px solid #888;outline-offset:2px}
+.err{color:#ff8a8a;font-size:14px;margin:10px 0 0;min-height:1em}
+.ig{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.ig p{margin:0 0 12px}
+.ig a{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 18px;border-radius:999px;background:var(--ink);color:#000;font-weight:700;text-decoration:none}
+.ig svg{width:20px;height:20px}
+.fine{color:var(--mute);font-size:13px;text-align:center;margin-top:22px}
+.done{display:none;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 20px}
+.done h2{font-family:Anton,Impact,sans-serif;font-size:40px;line-height:1.05;margin:0 0 8px;font-weight:400}
+.done p{margin:0 0 6px;color:var(--mute)}
+.done .song{color:var(--ink);font-weight:700}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-size:16px}
+body.sent form{display:none}body.sent .done{display:block}
+@media (prefers-reduced-motion:no-preference){.done h2{animation:pop .4s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}}}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="logo.png" alt="ON THE TUNE">
+  <h1>Request a song</h1>
+  <p class="sub">Send it straight to the booth.</p>
+
+  <form id="f" autocomplete="off">
+    <label for="song">Song</label>
+    <input id="song" name="song" maxlength="120" required placeholder="Song title" enterkeyhint="next">
+    <label for="artist">Artist <small>(optional, helps a lot)</small></label>
+    <input id="artist" name="artist" maxlength="120" placeholder="Who sings it?" enterkeyhint="next">
+    <label for="who">Your name <small>(optional)</small></label>
+    <input id="who" name="who" maxlength="40" placeholder="So I can shout you out" enterkeyhint="next">
+    <label for="note">Anything else? <small>(optional)</small></label>
+    <textarea id="note" name="note" maxlength="300" placeholder="Birthday, the remix you want, how to spell it…"></textarea>
+    <button id="go" type="submit">Send request</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <div class="done" id="done" aria-live="polite">
+    <h2>Got it!</h2>
+    <p>Your request for <span class="song" id="dsong"></span> is in the queue.</p>
+    <p>No promises, but I'll see what I can do.</p>
+    <button class="ghost" id="again" type="button">Request another</button>
+  </div>
+
+  <div class="ig">
+    <p><strong>No tip needed.</strong> If you're enjoying the set, a follow on Instagram is the best way to say thanks, and it's how you'll hear about the next gig.</p>
+    <a href="https://www.instagram.com/onthetune.dj/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+      Follow @onthetune.dj
+    </a>
+  </div>
+  <p class="fine">Requests are read between tracks. Not every song fits the floor, but every one gets seen.</p>
+</main>
+<script src="mqtt.min.js"></script>
+<script src="relay.js"></script>
+<script>
+{
+const COOLDOWN = 20000;
+const $ = id => document.getElementById(id);
+const f = $('f'), go = $('go'), err = $('err');
+
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  err.textContent = '';
+  const d = {
+    song: $('song').value.trim(),
+    artist: $('artist').value.trim(),
+    who: $('who').value.trim(),
+    note: $('note').value.trim()
+  };
+  if (!d.song) { err.textContent = 'Pop in a song title first.'; $('song').focus(); return; }
+  let last = 0; try { last = +localStorage.getItem('otr_last') || 0 } catch (_) {}
+  if (Date.now() - last < COOLDOWN) { err.textContent = 'Easy, one at a time! Try again in a few seconds.'; return; }
+  go.disabled = true; go.textContent = 'Sending…';
+  try {
+    const title = d.song + (d.artist ? ' – ' + d.artist : '');
+    await OTR.send({ song: d.song.slice(0,120), artist: d.artist.slice(0,120), who: d.who.slice(0,40), note: d.note.slice(0,300) });
+    try { localStorage.setItem('otr_last', String(Date.now())) } catch (_) {}
+    $('dsong').textContent = title;
+    document.body.classList.add('sent');
+    f.reset();
+    scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (x) {
+    err.textContent = "Couldn't send that. Check your signal and try again.";
+  } finally {
+    go.disabled = false; go.textContent = 'Send request';
+  }
+});
+$('again').addEventListener('click', () => { document.body.classList.remove('sent'); $('song').focus(); });
+}
+</script>
+</body>
+</html>
