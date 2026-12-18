@@ -102,7 +102,7 @@ let filter = 'queue';
 const lastView = store.seen;
 
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const keyOf = m => norm(m.song) + '|' + norm(m.artist);
+const keyOf = m => norm(m.song); // group by title; patrons often leave artist blank
 
 function add(d) {
   if (!d || !d.id || store.msgs[d.id] || (store.cleared && store.cleared[d.id])) return false;
