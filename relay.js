@@ -15,8 +15,8 @@ window.OTR = (() => {
 
   // Patron: publish to every broker, resolve as soon as one confirms.
   function send(data) {
-    const id = uid();
-    const payload = JSON.stringify(Object.assign({ id, t: Date.now() }, data));
+    const id = data.id || uid();
+    const payload = JSON.stringify(Object.assign({ t: Date.now() }, data, { id }));
     return new Promise((resolve, reject) => {
       let ok = false, fails = 0;
       const clients = BROKERS.map(url => {
