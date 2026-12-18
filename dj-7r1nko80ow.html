@@ -159,7 +159,7 @@ function render() {
     const notes = x.items.filter(i => i.who || i.note).map(i =>
       '<li>' + (i.who ? '<b>' + esc(i.who) + '</b>' : '') + (i.who && i.note ? ': ' : '') + esc(i.note) + ' <span>· ' + ago(i.t) + '</span></li>').join('');
     return '<article class="card ' + x.status + (x.star ? ' star' : '') + '" data-k="' + esc(x.k) + '">' +
-      '<div class="row"><div><div class="song">' + esc(x.song) + (fresh ? '<span class="isnew">NEW</span>' : '') + '</div>' +
+      '<div class="row"><div><div class="song">' + (x.star ? '<span class="vip">⭐ Follower</span>' : '') + esc(x.song) + (fresh ? '<span class="isnew">NEW</span>' : '') + '</div>' +
       (x.artist ? '<div class="artist">' + esc(x.artist) + '</div>' : '<div class="artist">Artist not given</div>') + '</div>' +
       (x.items.length > 1 ? '<span class="count">×' + x.items.length + '</span>' : '') + '</div>' +
       '<div class="meta">' + (x.items.length > 1 ? 'First ' + ago(x.first) + ', latest ' + ago(x.last) : ago(x.last)) + '</div>' +
